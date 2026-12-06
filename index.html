@@ -99,14 +99,27 @@ if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWork
 <script>
 function boboCakap(ms,en){
   const bahasa = localStorage.getItem('bahasa') || 'ms';
-  const suara = new SpeechSynthesisUtterance(
-    bahasa === 'ms' ? ms : en
+  const teks = bahasa === 'ms' ? ms : en;
+
+  const suara = new SpeechSynthesisUtterance(teks);
+  const voices = speechSynthesis.getVoices();
+
+  const pilihan = voices.find(v =>
+    v.lang.toLowerCase().startsWith(
+      bahasa === 'ms' ? 'ms' : 'en'
+    ) && /female|woman/i.test(v.name)
   );
+
+  if (pilihan) suara.voice = pilihan;
+
   suara.lang = bahasa === 'ms' ? 'ms-MY' : 'en-US';
-  suara.rate = 0.9;
+  suara.rate = 0.85;
+  suara.pitch = 1.3;
+
   speechSynthesis.cancel();
   speechSynthesis.speak(suara);
 }
+
 </script>
 
 <button onclick="boboCakap('Hai! Saya Bobo. Jom belajar ABC!','Hello! I am Bobo. Let us learn ABC!')">
