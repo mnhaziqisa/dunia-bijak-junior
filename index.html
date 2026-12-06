@@ -95,5 +95,19 @@ function newQuiz(){
 render();newQuiz();
 if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script>
+ 
+<script>
+function boboCakap(ms,en){
+  const bahasa = localStorage.getItem('bahasa') || 'ms';
+  const suara = new SpeechSynthesisUtterance(
+    bahasa === 'ms' ? ms : en
+  );
+  suara.lang = bahasa === 'ms' ? 'ms-MY' : 'en-US';
+  suara.rate = 0.9;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(suara);
+}
+</script>
+
 </body>
 </html>
