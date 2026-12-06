@@ -1,0 +1,9 @@
+{
+  "name": "Dunia Bijak Junior",
+  "short_name": "Bijak Junior",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#fff4d6",
+  "theme_color": "#7c5cff",
+  "description": "Aplikasi pembelajaran ABC untuk kanak-kanak."
+}
