@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#7c5cff">
+  <title>Dunia Bijak Junior</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    *{box-sizing:border-box} body{margin:0;font-family:system-ui,Arial;background:linear-gradient(135deg,#fff4d6,#e8f4ff);color:#26324a}
+    header{text-align:center;padding:24px 16px 12px} h1{margin:4px 0;color:#6847d8} .bobo{font-size:64px}
+    .wrap{max-width:850px;margin:auto;padding:12px 16px 32px}
+    .panel{background:white;border-radius:22px;padding:18px;box-shadow:0 8px 24px #33446618;margin:12px 0}
+    button{border:0;border-radius:14px;padding:12px 16px;background:#7357e8;color:white;font-size:16px;font-weight:700;margin:5px;cursor:pointer}
+    button.alt{background:#20a88a}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:10px}
+    .letter{background:#fff0a8;color:#443a20;font-size:26px;min-height:76px;border:2px solid #f4d96a}
+    .letter small{display:block;font-size:12px}.result{text-align:center;font-size:22px;min-height:84px;padding:12px}
+    .muted{color:#64748b;font-size:14px;text-align:center}
+  </style>
+</head>
+<body>
+<header><div class="bobo" aria-label="Bobo beruang">🧸</div><h1>Dunia Bijak Junior</h1><p>Belajar sambil bermain bersama Bobo!</p></header>
+<main class="wrap">
+  <section class="panel">
+    <button id="ms" class="alt" onclick="setLang('ms')">Bahasa Melayu</button>
+    <button id="en" onclick="setLang('en')">English</button>
+    <h2 id="heading">Jom belajar ABC!</h2>
+    <p id="instruction">Tekan huruf untuk dengar sebutannya.</p>
+    <div class="result" id="result">Pilih satu huruf di bawah 👇</div>
+    <div class="grid" id="letters"></div>
+  </section>
+  <section class="panel">
+    <h2 id="about">Apa yang kita belajar?</h2>
+    <p>🔤 ABC &nbsp; 🔢 Nombor &nbsp; 🎨 Warna</p>
+    <p class="muted">Versi permulaan Dunia Bijak Junior</p>
+  </section>
+</main>
+<script>
+let lang='ms';
+const words={
+ A:['Ayam','Apple'],B:['Bola','Ball'],C:['Cawan','Cat'],D:['Dadu','Dog'],E:['Emak','Elephant'],
+ F:['Feri','Fish'],G:['Gajah','Giraffe'],H:['Harimau','Hat'],I:['Ikan','Ice cream'],J:['Jagung','Juice'],
+ K:['Kucing','Kite'],L:['Lembu','Lion'],M:['Mata','Moon'],N:['Nanas','Nose'],O:['Obor','Orange'],
+ P:['Pisang','Penguin'],Q:['Quran','Queen'],R:['Roti','Rabbit'],S:['Susu','Sun'],T:['Topi','Tiger'],
+ U:['Ular','Umbrella'],V:['Van','Van'],W:['Wau','Whale'],X:['Xilofon','Xylophone'],Y:['Yoyo','Yoyo'],Z:['Zebra','Zebra']
+};
+function speak(t){if('speechSynthesis' in window){speechSynthesis.cancel();let u=new SpeechSynthesisUtterance(t);u.lang=lang==='ms'?'ms-MY':'en-US';speechSynthesis.speak(u)}}
+function choose(letter){let word=words[letter][lang==='ms'?0:1];document.getElementById('result').textContent=letter+' — '+word+' 🧸';speak(letter+'. '+word)}
+function setLang(l){lang=l;document.getElementById('heading').textContent=l==='ms'?'Jom belajar ABC!':'Let’s learn the ABCs!';document.getElementById('instruction').textContent=l==='ms'?'Tekan huruf untuk dengar sebutannya.':'Tap a letter to hear it.';document.getElementById('about').textContent=l==='ms'?'Apa yang kita belajar?':'What will we learn?';document.getElementById('ms').className=l==='ms'?'alt':'';document.getElementById('en').className=l==='en'?'alt':'';document.getElementById('result').textContent=l==='ms'?'Pilih satu huruf di bawah 👇':'Choose a letter below 👇'}
+const grid=document.getElementById('letters');
+'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(letter=>{let b=document.createElement('button');b.className='letter';b.innerHTML=letter+'<small>'+words[letter][0]+'</small>';b.onclick=()=>choose(letter);grid.appendChild(b)});
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+</script>
+</body>
+</html>
