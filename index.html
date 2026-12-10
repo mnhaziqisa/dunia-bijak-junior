@@ -25,6 +25,11 @@ h2{margin:4px 0 12px}.hint{text-align:center;color:#65718a}
 .quiz{text-align:center}.quiz .question{font-size:34px;font-weight:800;margin:12px}
 .options{display:flex;flex-wrap:wrap;gap:9px;justify-content:center}
 footer{text-align:center;font-size:12px;color:#738098;padding:10px}
+.write-box{background:#fff;border-radius:20px;padding:16px;margin:15px 0;box-shadow:0 5px 18px #0001}
+.write-canvas{width:100%;height:260px;border:3px dashed #b9a5f5;border-radius:16px;background:#fffdf5;touch-action:none}
+.write-tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.write-tools select{padding:12px;border-radius:12px;border:1px solid #aaa;flex:1}
+.write-title{text-align:center;color:#7457e8}
 </style>
 </head>
 <body>
@@ -35,6 +40,7 @@ footer{text-align:center;font-size:12px;color:#738098;padding:10px}
  <div class="controls">
   <button class="secondary" id="msBtn" onclick="setLang('ms')">Bahasa Melayu</button>
   <button id="enBtn" onclick="setLang('en')">English</button>
+  <button class="soft" onclick="demoBobo()">🔊 Dengar suara Bobo</button>
  </div>
 </header>
 <main>
@@ -57,6 +63,22 @@ footer{text-align:center;font-size:12px;color:#738098;padding:10px}
   <div class="big-result" id="feedback" aria-live="polite"></div>
   <button class="secondary" onclick="newQuiz()" id="nextBtn">Soalan seterusnya</button>
  </section>
+ <section class="write-box">
+  <h2 class="write-title">✏️ Jom Belajar Menulis!</h2>
+  <p>Ikut bentuk huruf dan tulis menggunakan jari.</p>
+  <div class="write-tools">
+   <select id="writeLetter" onchange="changeWriting()">
+    <script>document.write('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(x=>`<option value="${x}">Huruf ${x}</option>`).join(''));</script>
+   </select>
+   <button onclick="clearWriting()">Padam</button>
+  </div>
+  <canvas id="writeCanvas" class="write-canvas"></canvas>
+  <div class="write-tools">
+   <button onclick="changeWriting()">Huruf seterusnya</button>
+   <button onclick="speak(document.getElementById('writeLetter').value)">🔊 Dengar Bobo</button>
+  </div>
+  <p>Bagus! Teruskan berlatih ⭐</p>
+ </section>
  <footer>Versi 2 • ABC, nombor 1–20 dan warna • Belajar dalam BM & English</footer>
 </main>
 <script>
@@ -74,22 +96,41 @@ const t={
  en:{tag:'Learn and play with Bobo!',abc:'Let’s learn the ABCs!',num:'Let’s learn numbers!',color:'Let’s learn colors!',hint:'Tap a card to learn with Bobo.',quiz:'Bobo Quiz',quizHint:'Try this little question.',next:'Next question',correct:'Great job! Correct! ⭐',wrong:'Try again. You can do it! 💪',choose:'Choose the correct answer:',number:'Number',colorLabel:'Color'}
 };
 
+// Satu sistem suara untuk semua aktiviti dan demo Bobo.
+let boboVoiceRequest=0;
 function speak(text){
-  if(!('speechSynthesis' in window))return;
-  speechSynthesis.cancel();
-  let u=new SpeechSynthesisUtterance(text);
-  u.lang=lang==='ms'?'ms-MY':'en-US';
-  let voices=speechSynthesis.getVoices();
-  let v=voices.find(x=>
-    x.lang.toLowerCase().startsWith(lang==='ms'?'ms':'en')
-    && /female|woman/i.test(x.name)
-  );
-  if(v)u.voice=v;
-  u.rate=0.95;
-  u.pitch=1.7;
-  speechSynthesis.speak(u);
+ if(!('speechSynthesis' in window) || !text)return;
+ const request=++boboVoiceRequest;
+ speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(String(text));
+ const voiceLang=lang==='ms'?'ms':'en';
+ utterance.lang=lang==='ms'?'ms-MY':'en-US';
+ // Pilih suara bahasa yang betul; utamakan nama suara yang biasanya feminin jika tersedia.
+ const chooseVoice=()=>{
+  if(request!==boboVoiceRequest)return;
+  const voices=speechSynthesis.getVoices();
+  const matching=voices.filter(v=>(v.lang||'').toLowerCase().startsWith(voiceLang));
+  const preferred=matching.find(v=>/female|woman|zira|samantha|karen|moira|tessa|susan|ava| victoria/i.test(v.name||''));
+  if(preferred)utterance.voice=preferred;
+  else if(matching.length)utterance.voice=matching[0];
+  // Nada dan kelajuan lebih lembut untuk gaya watak kartun yang mesra.
+  utterance.rate=0.90;
+  utterance.pitch=1.22;
+  utterance.volume=1;
+  speechSynthesis.speak(utterance);
+ };
+ if(speechSynthesis.getVoices().length){chooseVoice();}
+ else{
+  let started=false;
+  const start=()=>{if(started)return;started=true;speechSynthesis.removeEventListener('voiceschanged',start);chooseVoice();};
+  speechSynthesis.addEventListener('voiceschanged',start);
+  // Fallback jika pelayar tidak menghantar peristiwa voiceschanged.
+  setTimeout(start,900);
+ }
 }
-
+function demoBobo(){
+ speak(lang==='ms'?'Hai! Saya Bobo. Jom belajar bersama!':'Hello! I am Bobo. Let us learn together!');
+}
 function setLang(l){lang=l;document.documentElement.lang=l;document.getElementById('tagline').textContent=t[l].tag;document.getElementById('msBtn').className=l==='ms'?'secondary':'';document.getElementById('enBtn').className=l==='en'?'secondary':'';document.getElementById('quizTitle').textContent=t[l].quiz;document.getElementById('quizHint').textContent=t[l].quizHint;document.getElementById('nextBtn').textContent=t[l].next;render();newQuiz()}
 function showTab(which){tab=which;['abc','num','color'].forEach(x=>document.getElementById('tab'+(x==='abc'?'ABC':x==='num'?'Num':'Color')).classList.toggle('active',x===which));render();newQuiz()}
 function render(){
@@ -110,124 +151,35 @@ function newQuiz(){
 }
 render();newQuiz();
 if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
-</script>
- 
-<script>
-function boboCakap(ms, en) {
-  const bahasa = localStorage.getItem('bahasa') || 'ms';
-  const teks = bahasa === 'ms' ? ms : en;
 
-  speechSynthesis.cancel();
-
-  const suara = new SpeechSynthesisUtterance(teks);
-  const voices = speechSynthesis.getVoices();
-
-  const bahasaSuara = bahasa === 'ms' ? 'ms' : 'en';
-
-  const pilihan = voices.find(v =>
-    v.lang.toLowerCase().startsWith(bahasaSuara) &&
-    /female|woman|zira|samantha/i.test(v.name)
-  ) || voices.find(v =>
-    v.lang.toLowerCase().startsWith(bahasaSuara)
-  );
-
-  if (pilihan) suara.voice = pilihan;
-
-  suara.lang = bahasa === 'ms' ? 'ms-MY' : 'en-US';
-  suara.rate = 0.92;
-  suara.pitch = 1.9;
-  suara.volume = 1;
-
-  speechSynthesis.speak(suara);
-}
-
-</script>
-
-<button onclick="boboCakap('Hai! Saya Bobo. Jom belajar ABC!','Hello! I am Bobo. Let us learn ABC!')">
-🔊 Dengar suara Bobo
-</button> 
- 
-<style>
-.write-box{background:#fff;border-radius:20px;padding:16px;margin:15px 0;box-shadow:0 5px 18px #0001}
-.write-canvas{width:100%;height:260px;border:3px dashed #b9a5f5;border-radius:16px;background:#fffdf5;touch-action:none}
-.write-tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
-.write-tools select{padding:12px;border-radius:12px;border:1px solid #aaa;flex:1}
-.write-title{text-align:center;color:#7457e8}
-</style>
-
-<section class="write-box">
-<h2 class="write-title">✏️ Jom Belajar Menulis!</h2>
-<p>Ikut bentuk huruf dan tulis menggunakan jari.</p>
-<div class="write-tools">
-<select id="writeLetter" onchange="changeWriting()">
-<script>
-document.write('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(x=>`<option value="${x}">Huruf ${x}</option>`).join(''));
-</script>
-</select>
-<button onclick="clearWriting()">Padam</button>
-</div>
-<canvas id="writeCanvas" class="write-canvas"></canvas>
-<div class="write-tools">
-<button onclick="changeWriting()">Huruf seterusnya</button>
-<button onclick="speak(document.getElementById('writeLetter').value)">🔊 Dengar Bobo</button>
-</div>
-<p>Bagus! Teruskan berlatih ⭐</p>
-</section>
-
-<script>
 (function(){
-const canvas=document.getElementById('writeCanvas');
-const ctx=canvas.getContext('2d');
-let drawing=false,last=null;
-let index=0;
-const letters='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-function setup(){
-const r=canvas.getBoundingClientRect();
-const dpr=window.devicePixelRatio||1;
-canvas.width=r.width*dpr;
-canvas.height=260*dpr;
-ctx.setTransform(dpr,0,0,dpr,0,0);
-ctx.lineCap='round';
-ctx.lineJoin='round';
-ctx.lineWidth=7;
-ctx.strokeStyle='#7457e8';
-guide();
-}
-function guide(){
-const r=canvas.getBoundingClientRect();
-ctx.clearRect(0,0,r.width,260);
-ctx.font='bold 145px Arial';
-ctx.textAlign='center';
-ctx.textBaseline='middle';
-ctx.fillStyle='#e5ddf8';
-ctx.fillText(document.getElementById('writeLetter').value,r.width/2,130);
-}
-function pos(e){
-const r=canvas.getBoundingClientRect();
-return {x:e.clientX-r.left,y:e.clientY-r.top};
-}
-canvas.addEventListener('pointerdown',e=>{
-drawing=true;last=pos(e);canvas.setPointerCapture(e.pointerId);
-});
-canvas.addEventListener('pointermove',e=>{
-if(!drawing)return;
-const p=pos(e);
-ctx.beginPath();ctx.moveTo(last.x,last.y);
-ctx.lineTo(p.x,p.y);ctx.stroke();last=p;
-});
-function stop(){drawing=false;last=null;}
-canvas.addEventListener('pointerup',stop);
-canvas.addEventListener('pointercancel',stop);
-window.clearWriting=guide;
-window.changeWriting=function(){
-index=(index+1)%letters.length;
-document.getElementById('writeLetter').value=letters[index];
-guide();
-};
-window.addEventListener('resize',setup);
-setup();
+ const canvas=document.getElementById('writeCanvas');
+ const ctx=canvas.getContext('2d');
+ let drawing=false,last=null;
+ let index=0;
+ const letters='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+ function setup(){
+  const r=canvas.getBoundingClientRect();
+  const dpr=window.devicePixelRatio||1;
+  canvas.width=r.width*dpr;
+  canvas.height=260*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle='#7457e8';guide();
+ }
+ function guide(){
+  const r=canvas.getBoundingClientRect();
+  ctx.clearRect(0,0,r.width,260);ctx.font='bold 145px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e5ddf8';
+  ctx.fillText(document.getElementById('writeLetter').value,r.width/2,130);
+ }
+ function pos(e){const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
+ canvas.addEventListener('pointerdown',e=>{drawing=true;last=pos(e);canvas.setPointerCapture(e.pointerId);});
+ canvas.addEventListener('pointermove',e=>{if(!drawing)return;const p=pos(e);ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;});
+ function stop(){drawing=false;last=null;}
+ canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
+ window.clearWriting=guide;
+ window.changeWriting=function(){index=(index+1)%letters.length;document.getElementById('writeLetter').value=letters[index];guide();};
+ window.addEventListener('resize',setup);setup();
 })();
 </script>
-
- </body>
+</body>
 </html>
