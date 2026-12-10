@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#7457e8">
+<title>Dunia Bijak Junior</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--purple:#7457e8;--ink:#29334d;--bg:#fff8e8}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,Arial,sans-serif;background:linear-gradient(145deg,#fff5d9,#eaf5ff);color:var(--ink)}
+header{text-align:center;padding:20px 14px 8px}.mascot{font-size:62px}h1{margin:0;color:var(--purple);font-size:clamp(25px,5vw,36px)}header p{margin:6px}
+main{max-width:900px;margin:auto;padding:12px 15px 36px}.panel{background:#fff;border-radius:22px;padding:17px;margin:12px 0;box-shadow:0 8px 25px #26334d15}
+.controls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{border:0;border-radius:14px;padding:12px 15px;background:var(--purple);color:#fff;font-size:16px;font-weight:700;cursor:pointer}
+button.secondary{background:#1da889}button.soft{background:#f2edff;color:#4e3aa9}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.tabs button{padding:13px 5px}.tabs button.active{background:#1da889}
+h2{margin:4px 0 12px}.hint{text-align:center;color:#65718a}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(75px,1fr));gap:9px}
+.tile{min-height:76px;background:#fff0a8;color:#4a4020;border:2px solid #f2dc78;font-size:25px}
+.tile small{display:block;font-size:12px;font-weight:600}
+.big-result{text-align:center;font-size:24px;min-height:68px;padding:10px}
+.color-tile{height:85px;border:3px solid #fff;box-shadow:0 2px 8px #0002}
+.quiz{text-align:center}.quiz .question{font-size:34px;font-weight:800;margin:12px}
+.options{display:flex;flex-wrap:wrap;gap:9px;justify-content:center}
+footer{text-align:center;font-size:12px;color:#738098;padding:10px}
+.write-box{background:#fff;border-radius:20px;padding:16px;margin:15px 0;box-shadow:0 5px 18px #0001}
+.write-canvas{width:100%;height:260px;border:3px dashed #b9a5f5;border-radius:16px;background:#fffdf5;touch-action:none}
+.write-tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.write-tools select{padding:12px;border-radius:12px;border:1px solid #aaa;flex:1}
+.write-title{text-align:center;color:#7457e8}
+</style>
+</head>
+<body>
+<header>
+ <div class="mascot" aria-label="Bobo si beruang">🧸</div>
+ <h1>Dunia Bijak Junior</h1>
+ <p id="tagline">Belajar sambil bermain bersama Bobo!</p>
+ <div class="controls">
+  <button class="secondary" id="msBtn" onclick="setLang('ms')">Bahasa Melayu</button>
+  <button id="enBtn" onclick="setLang('en')">English</button>
+  <button class="soft" onclick="demoBobo()">🔊 Dengar suara Bobo</button>
+ </div>
+</header>
+<main>
+ <div class="tabs">
+  <button id="tabABC" class="active" onclick="showTab('abc')">🔤 ABC</button>
+  <button id="tabNum" onclick="showTab('num')">🔢 Nombor</button>
+  <button id="tabColor" onclick="showTab('color')">🎨 Warna</button>
+ </div>
+ <section class="panel" id="lesson">
+  <h2 id="lessonTitle">Jom belajar ABC!</h2>
+  <p class="hint" id="lessonHint">Tekan kad untuk belajar bersama Bobo.</p>
+  <div class="big-result" id="result">Hai! Saya Bobo. Mari belajar! 🧸</div>
+  <div class="grid" id="cards"></div>
+ </section>
+ <section class="panel quiz">
+  <h2 id="quizTitle">Kuiz Bobo</h2>
+  <p class="hint" id="quizHint">Cuba jawab soalan mudah.</p>
+  <div class="question" id="question">A</div>
+  <div class="options" id="options"></div>
+  <div class="big-result" id="feedback" aria-live="polite"></div>
+  <button class="secondary" onclick="newQuiz()" id="nextBtn">Soalan seterusnya</button>
+ </section>
+ <section class="write-box">
+  <h2 class="write-title">✏️ Jom Belajar Menulis!</h2>
+  <p>Ikut bentuk huruf dan tulis menggunakan jari.</p>
+  <div class="write-tools">
+   <select id="writeLetter" onchange="changeWriting()">
+    <script>document.write('ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(x=>`<option value="${x}">Huruf ${x}</option>`).join(''));</script>
+   </select>
+   <button onclick="clearWriting()">Padam</button>
+  </div>
+  <canvas id="writeCanvas" class="write-canvas"></canvas>
+  <div class="write-tools">
+   <button onclick="changeWriting()">Huruf seterusnya</button>
+   <button onclick="speak(document.getElementById('writeLetter').value)">🔊 Dengar Bobo</button>
+  </div>
+  <p>Bagus! Teruskan berlatih ⭐</p>
+ </section>
+ <footer>Versi 2 • ABC, nombor 1–20 dan warna • Belajar dalam BM & English</footer>
+</main>
+<script>
+let lang='ms',tab='abc',quizAnswer='';
+const vocab={
+ A:['Ayam','Apple'],B:['Bola','Ball'],C:['Cawan','Cat'],D:['Dadu','Dog'],E:['Emak','Elephant'],F:['Feri','Fish'],G:['Gajah','Giraffe'],H:['Harimau','Hat'],I:['Ikan','Ice cream'],J:['Jagung','Juice'],K:['Kucing','Kite'],L:['Lembu','Lion'],M:['Mata','Moon'],N:['Nanas','Nose'],O:['Obor','Orange'],P:['Pisang','Penguin'],Q:['Quran','Queen'],R:['Roti','Rabbit'],S:['Susu','Sun'],T:['Topi','Tiger'],U:['Ular','Umbrella'],V:['Van','Van'],W:['Wau','Whale'],X:['Xilofon','Xylophone'],Y:['Yoyo','Yoyo'],Z:['Zebra','Zebra']
+};
+const colors=[
+ {ms:'Merah',en:'Red',hex:'#ef4444'},{ms:'Biru',en:'Blue',hex:'#3b82f6'},{ms:'Kuning',en:'Yellow',hex:'#facc15'},
+ {ms:'Hijau',en:'Green',hex:'#22c55e'},{ms:'Ungu',en:'Purple',hex:'#a855f7'},{ms:'Oren',en:'Orange',hex:'#f97316'},
+ {ms:'Merah jambu',en:'Pink',hex:'#ec4899'},{ms:'Hitam',en:'Black',hex:'#222222'},{ms:'Putih',en:'White',hex:'#ffffff'}
+];
+const t={
+ ms:{tag:'Belajar sambil bermain bersama Bobo!',abc:'Jom belajar ABC!',num:'Jom kenal nombor!',color:'Jom kenal warna!',hint:'Tekan kad untuk belajar bersama Bobo.',quiz:'Kuiz Bobo',quizHint:'Cuba jawab soalan mudah.',next:'Soalan seterusnya',correct:'Pandai! Betul! ⭐',wrong:'Cuba lagi. Awak boleh! 💪',choose:'Pilih jawapan yang betul:',number:'Nombor',colorLabel:'Warna'},
+ en:{tag:'Learn and play with Bobo!',abc:'Let’s learn the ABCs!',num:'Let’s learn numbers!',color:'Let’s learn colors!',hint:'Tap a card to learn with Bobo.',quiz:'Bobo Quiz',quizHint:'Try this little question.',next:'Next question',correct:'Great job! Correct! ⭐',wrong:'Try again. You can do it! 💪',choose:'Choose the correct answer:',number:'Number',colorLabel:'Color'}
+};
+
+// Satu sistem suara untuk semua aktiviti dan demo Bobo.
+let boboVoiceRequest=0;
+function speak(text){
+ if(!('speechSynthesis' in window) || !text)return;
+ const request=++boboVoiceRequest;
+ speechSynthesis.cancel();
+ const utterance=new SpeechSynthesisUtterance(String(text));
+ const voiceLang=lang==='ms'?'ms':'en';
+ utterance.lang=lang==='ms'?'ms-MY':'en-US';
+ // Pilih suara bahasa yang betul; utamakan nama suara yang biasanya feminin jika tersedia.
+ const chooseVoice=()=>{
+  if(request!==boboVoiceRequest)return;
+  const voices=speechSynthesis.getVoices();
+  const matching=voices.filter(v=>(v.lang||'').toLowerCase().startsWith(voiceLang));
+  const preferred=matching.find(v=>/female|woman|zira|samantha|karen|moira|tessa|susan|ava| victoria/i.test(v.name||''));
+  if(preferred)utterance.voice=preferred;
+  else if(matching.length)utterance.voice=matching[0];
+  // Nada dan kelajuan lebih lembut untuk gaya watak kartun yang mesra.
+  utterance.rate=0.90;
+  utterance.pitch=1.22;
+  utterance.volume=1;
+  speechSynthesis.speak(utterance);
+ };
+ if(speechSynthesis.getVoices().length){chooseVoice();}
+ else{
+  let started=false;
+  const start=()=>{if(started)return;started=true;speechSynthesis.removeEventListener('voiceschanged',start);chooseVoice();};
+  speechSynthesis.addEventListener('voiceschanged',start);
+  // Fallback jika pelayar tidak menghantar peristiwa voiceschanged.
+  setTimeout(start,900);
+ }
+}
+function demoBobo(){
+ speak(lang==='ms'?'Hai! Saya Bobo. Jom belajar bersama!':'Hello! I am Bobo. Let us learn together!');
+}
+function setLang(l){lang=l;document.documentElement.lang=l;document.getElementById('tagline').textContent=t[l].tag;document.getElementById('msBtn').className=l==='ms'?'secondary':'';document.getElementById('enBtn').className=l==='en'?'secondary':'';document.getElementById('quizTitle').textContent=t[l].quiz;document.getElementById('quizHint').textContent=t[l].quizHint;document.getElementById('nextBtn').textContent=t[l].next;render();newQuiz()}
+function showTab(which){tab=which;['abc','num','color'].forEach(x=>document.getElementById('tab'+(x==='abc'?'ABC':x==='num'?'Num':'Color')).classList.toggle('active',x===which));render();newQuiz()}
+function render(){
+ let title=tab==='abc'?t[lang].abc:tab==='num'?t[lang].num:t[lang].color;
+ document.getElementById('lessonTitle').textContent=title;document.getElementById('lessonHint').textContent=t[lang].hint;
+ const box=document.getElementById('cards');box.innerHTML='';document.getElementById('result').textContent=lang==='ms'?'Hai! Saya Bobo. Mari belajar! 🧸':'Hi! I’m Bobo. Let’s learn! 🧸';
+ if(tab==='abc')Object.keys(vocab).forEach(k=>{let b=document.createElement('button');b.className='tile';b.innerHTML=k+'<small>'+vocab[k][lang==='ms'?0:1]+'</small>';b.onclick=()=>{let w=vocab[k][lang==='ms'?0:1];document.getElementById('result').textContent=k+' — '+w+' 🧸';speak(k+'. '+w)};box.appendChild(b)});
+ if(tab==='num')for(let n=1;n<=20;n++){let b=document.createElement('button');b.className='tile';b.textContent=n;b.onclick=()=>{let wordsMS=['satu','dua','tiga','empat','lima','enam','tujuh','lapan','sembilan','sepuluh','sebelas','dua belas','tiga belas','empat belas','lima belas','enam belas','tujuh belas','lapan belas','sembilan belas','dua puluh'];let wordsEN=['one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve','thirteen','fourteen','fifteen','sixteen','seventeen','eighteen','nineteen','twenty'];let w=(lang==='ms'?wordsMS:wordsEN)[n-1];document.getElementById('result').textContent=n+' — '+w+' 🧸';speak(w)};box.appendChild(b)}
+ if(tab==='color')colors.forEach(c=>{let b=document.createElement('button');b.className='color-tile';b.style.background=c.hex;b.style.color=['#222222','#ffffff','#3b82f6','#a855f7','#ef4444'].includes(c.hex)?'#fff':'#222';b.textContent=c[lang];b.onclick=()=>{document.getElementById('result').textContent=(lang==='ms'?'Ini warna ':'This color is ')+c[lang]+' 🧸';speak(c[lang])};box.appendChild(b)});
+}
+function newQuiz(){
+ const opts=document.getElementById('options');opts.innerHTML='';document.getElementById('feedback').textContent='';
+ let choices=[];
+ if(tab==='abc'){let keys=Object.keys(vocab);let k=keys[Math.floor(Math.random()*keys.length)];quizAnswer=vocab[k][lang==='ms'?0:1];document.getElementById('question').textContent=(lang==='ms'?'Huruf ':'Letter ')+k+' — '+(lang==='ms'?'apa perkataannya?':'which word?');choices=[quizAnswer,...keys.filter(x=>x!==k).sort(()=>Math.random()-.5).slice(0,2).map(x=>vocab[x][lang==='ms'?0:1])]}
+ else if(tab==='num'){let n=1+Math.floor(Math.random()*10);quizAnswer=String(n);document.getElementById('question').textContent=(lang==='ms'?'Cari nombor ':'Find number ')+n;choices=[String(n),String(n+1),String(Math.max(1,n-1))]}
+ else{let c=colors[Math.floor(Math.random()*colors.length)];quizAnswer=c[lang];document.getElementById('question').textContent=lang==='ms'?'Warna apakah ini?':'What color is this?';document.getElementById('question').style.background=c.hex;document.getElementById('question').style.color=['#222222','#3b82f6','#a855f7','#ef4444'].includes(c.hex)?'white':'#222';choices=[quizAnswer,...colors.filter(x=>x!==c).sort(()=>Math.random()-.5).slice(0,2).map(x=>x[lang])]}
+ choices.sort(()=>Math.random()-.5).forEach(v=>{let b=document.createElement('button');b.textContent=v;b.onclick=()=>{document.getElementById('feedback').textContent=v===quizAnswer?t[lang].correct:t[lang].wrong;if(v===quizAnswer)speak(t[lang].correct)};opts.appendChild(b)});
+}
+render();newQuiz();
+if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+
+(function(){
+ const canvas=document.getElementById('writeCanvas');
+ const ctx=canvas.getContext('2d');
+ let drawing=false,last=null;
+ let index=0;
+ const letters='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+ function setup(){
+  const r=canvas.getBoundingClientRect();
+  const dpr=window.devicePixelRatio||1;
+  canvas.width=r.width*dpr;
+  canvas.height=260*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=7;ctx.strokeStyle='#7457e8';guide();
+ }
+ function guide(){
+  const r=canvas.getBoundingClientRect();
+  ctx.clearRect(0,0,r.width,260);ctx.font='bold 145px Arial';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e5ddf8';
+  ctx.fillText(document.getElementById('writeLetter').value,r.width/2,130);
+ }
+ function pos(e){const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
+ canvas.addEventListener('pointerdown',e=>{drawing=true;last=pos(e);canvas.setPointerCapture(e.pointerId);});
+ canvas.addEventListener('pointermove',e=>{if(!drawing)return;const p=pos(e);ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;});
+ function stop(){drawing=false;last=null;}
+ canvas.addEventListener('pointerup',stop);canvas.addEventListener('pointercancel',stop);
+ window.clearWriting=guide;
+ window.changeWriting=function(){index=(index+1)%letters.length;document.getElementById('writeLetter').value=letters[index];guide();};
+ window.addEventListener('resize',setup);setup();
+})();
+</script>
+</body>
+</html>
