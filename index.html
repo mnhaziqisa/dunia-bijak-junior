@@ -97,37 +97,57 @@ const t={
 };
 
 // Satu sistem suara untuk semua aktiviti dan demo Bobo.
-let boboVoiceRequest=0;
-function speak(text){
- if(!('speechSynthesis' in window) || !text)return;
- const request=++boboVoiceRequest;
- speechSynthesis.cancel();
- const utterance=new SpeechSynthesisUtterance(String(text));
- const voiceLang=lang==='ms'?'ms':'en';
- utterance.lang=lang==='ms'?'ms-MY':'en-US';
- // Pilih suara bahasa yang betul; utamakan nama suara yang biasanya feminin jika tersedia.
- const chooseVoice=()=>{
-  if(request!==boboVoiceRequest)return;
-  const voices=speechSynthesis.getVoices();
-  const matching=voices.filter(v=>(v.lang||'').toLowerCase().startsWith(voiceLang));
-  const preferred=matching.find(v=>/female|woman|zira|samantha|karen|moira|tessa|susan|ava| victoria/i.test(v.name||''));
-  if(preferred)utterance.voice=preferred;
-  else if(matching.length)utterance.voice=matching[0];
-  // Nada dan kelajuan lebih lembut untuk gaya watak kartun yang mesra.
-  utterance.rate=0.90;
-  utterance.pitch=1.22;
-  utterance.volume=1;
-  speechSynthesis.speak(utterance);
- };
- if(speechSynthesis.getVoices().length){chooseVoice();}
- else{
-  let started=false;
-  const start=()=>{if(started)return;started=true;speechSynthesis.removeEventListener('voiceschanged',start);chooseVoice();};
-  speechSynthesis.addEventListener('voiceschanged',start);
-  // Fallback jika pelayar tidak menghantar peristiwa voiceschanged.
-  setTimeout(start,900);
- }
+
+let boboVoiceRequest = 0;
+let boboAudio = null;
+
+
+async function speak(text) {
+  if (!text) return;
+
+  const request = ++boboVoiceRequest;
+
+  if (boboAudio) {
+    boboAudio.pause();
+    boboAudio = null;
+  }
+
+  try {
+    const response = await fetch(
+      "https://dunia-bijak-bobo.mnhaziqisa.workers.dev/",
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ text: String(text) })
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Ralat suara: " + response.status);
+    }
+
+    const audioBlob = await response.blob();
+
+    if (request !== boboVoiceRequest) return;
+
+    const audioUrl = URL.createObjectURL(audioBlob);
+    boboAudio = new Audio(audioUrl);
+
+    boboAudio.onended = () => {
+      URL.revokeObjectURL(audioUrl);
+      boboAudio = null;
+    };
+
+    await boboAudio.play();
+
+  } catch (error) {
+    console.error("Bobo voice error:", error);
+  }
 }
+
+
 function demoBobo(){
  speak(lang==='ms'?'Hai! Saya Bobo. Jom belajar bersama!':'Hello! I am Bobo. Let us learn together!');
 }
